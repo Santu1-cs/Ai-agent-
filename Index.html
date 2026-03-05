@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a1a;
+    color: #ffffff;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    padding: 16px 24px;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-logo {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #cc785c, #d4956a);
+    border-radius: 50%;
+  }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .welcome { text-align: center; margin-top: 80px; }
+  .welcome h2 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #cc785c, #ffffff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .welcome p { color: #888; font-size: 16px; }
+  .message {
+    display: flex;
+    gap: 12px;
+    max-width: 800px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .message.user { justify-content: flex-end; }
+  .message-bubble {
+    padding: 12px 16px;
+    border-radius: 18px;
+    max-width: 70%;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  .user .message-bubble {
+    background: #cc785c;
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .ai .message-bubble {
+    background: #2a2a2a;
+    color: #e0e0e0;
+    border-bottom-left-radius: 4px;
+    border: 1px solid #333;
+    white-space: pre-wrap;
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .ai .avatar { background: linear-gradient(135deg, #cc785c, #d4956a); }
+  .user .avatar { background: #444; order: 2; }
+  .input-area {
+    padding: 20px 24px;
+    border-top: 1px solid #333;
+    background: #1a1a1a;
+  }
+  .input-container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .input-container:focus-within { border-color: #cc785c; }
+  .input-left { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  #image-preview { display: none; position: relative; width: fit-content; }
+  #image-preview img { height: 60px; border-radius: 8px; object-fit: cover; }
+  #remove-image {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #ff4444;
+    border: none;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    color: white;
+    cursor: pointer;
+    font-size: 11px;
+  }
+  #prompt-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 15px;
+    resize: none;
+    min-height: 24px;
+    max-height: 150px;
+    font-family: inherit;
+    line-height: 1.5;
+    width: 100%;
+  }
+  #prompt-input::placeholder { color: #666; }
+  .input-buttons { display: flex; align-items: center; gap: 8px; }
+  .upload-btn {
+    background: transparent;
+    border: none;
+    color: #888;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    font-size: 18px;
+  }
+  #send-btn {
+    background: #cc785c;
+    border: none;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  #send-btn:disabled { background: #444; cursor: not-allowed; }
+  .typing { display: flex; gap: 4px; padding: 8px 4px; }
+  .typing span {
+    width: 8px;
+    height: 8px;
+    background: #cc785c;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-8px); }
+  }
+  .disclaimer { text-align: center; color: #555; font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-logo"></div>
+  <h1>AI Agent</h1>
+</div>
+<div class="chat-area" id="chat-area">
+  <div class="welcome" id="welcome">
+    <h2>What can I help you build?</h2>
+    <p>Create websites, apps, or edit your images with AI</p>
+  </div>
+</div>
+<div class="input-area">
+  <div class="input-container">
+    <div class="input-left">
+      <div id="image-preview">
+        <img id="preview-img" src="" alt="preview">
+        <button id="remove-image" onclick="removeImage()">✕</button>
+      </div>
+      <textarea
+        id="prompt-input"
+        placeholder="Create a website, app, or describe image changes..."
+        rows="1"
+        oninput="autoResize(this)"
+        onkeydown="handleKeydown(event)"
+      ></textarea>
+    </div>
+    <div class="input-buttons">
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()">📎</button>
+      <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+      <button id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+  <p class="disclaimer">AI can make mistakes. Review important outputs.</p>
+</div>
+<script>
+  let uploadedImageBase64 = null;
+  const WEBHOOK_URL = "YOUR_N8N_WEBHOOK_URL_HERE";
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  function handleKeydown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      uploadedImageBase64 = e.target.result;
+      document.getElementById('preview-img').src = uploadedImageBase64;
+      document.getElementById('image-preview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeImage() {
+    uploadedImageBase64 = null;
+    document.getElementById('image-preview').style.display = 'none';
+    document.getElementById('file-input').value = '';
+  }
+
+  function addMessage(text, sender) {
+    document.getElementById('welcome')?.remove();
+    const chat = document.getElementById('chat-area');
+    const div = document.createElement('div');
+    div.className = `message ${sender}`;
+    div.innerHTML = sender === 'user'
+      ? `<div class="message-bubble">${text}</div><div class="avatar">👤</div>`
+      : `<div class="avatar">🤖</div><div class="message-bubble">${text}</div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  function addTyping() {
+    document.getElementById('welcome')?.remove();
+    const chat = document.getElementById('chat-area');
+    const div = document.createElement('div');
+    div.className = 'message ai';
+    div.id = 'typing-indicator';
+    div.innerHTML = `<div class="avatar">🤖</div><div class="message-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('prompt-input');
+    const prompt = input.value.trim();
+    if (!prompt) return;
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    addMessage(prompt, 'user');
+    input.value = '';
+    input.style.height = 'auto';
+    addTyping();
+    try {
+      const response = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, image: uploadedImageBase64 })
+      });
+      document.getElementById('typing-indicator')?.remove();
+      const data = await response.json();
+      addMessage(data.response || "Sorry, something went wrong.", 'ai');
+      removeImage();
+    } catch (err) {
+      document.getElementById('typing-indicator')?.remove();
+      addMessage("Connection error. Please check your webhook URL.", 'ai');
+    }
+    btn.disabled = false;
+  }
+</script>
+</body>
+  </html>
